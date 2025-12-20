@@ -1,0 +1,16 @@
+# --- Security (NEVER UPLOAD THESE) ---
+.env
+.env.local
+
+# --- Python / Backend ---
+__pycache__/
+*.py[cod]
+venv/
+env/
+.pytest_cache/
+
+# --- Node / Frontend ---
+node_modules/
+dist/
+build/
+.DS_Store
