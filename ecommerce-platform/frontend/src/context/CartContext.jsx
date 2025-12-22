@@ -3,33 +3,80 @@ import { createContext, useContext, useState, useEffect } from 'react';
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(() => {
-    const localData = localStorage.getItem('cart');
-    return localData ? JSON.parse(localData) : [];
+  // Load cart from LocalStorage on startup
+  const [cartItems, setCartItems] = useState(() => {
+    const savedCart = localStorage.getItem("cartItems");
+    return savedCart ? JSON.parse(savedCart) : [];
   });
 
+  // Save to LocalStorage whenever cart changes
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cart));
-  }, [cart]);
+    localStorage.setItem("cartItems", JSON.stringify(cartItems));
+  }, [cartItems]);
 
+  // --- Add Item ---
   const addToCart = (product) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item._id === product._id);
-      if (existing) {
-        return prev.map((item) =>
-          item._id === product._id ? { ...item, qty: item.qty + 1 } : item
+    setCartItems((prevItems) => {
+      // Check if item already exists
+      const existingItem = prevItems.find((item) => item._id === product._id);
+
+      if (existingItem) {
+        // If exists, just increase Quantity
+        return prevItems.map((item) =>
+          item._id === product._id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
         );
+      } else {
+        // If new, add it with quantity 1
+        return [...prevItems, { ...product, quantity: 1 }];
       }
-      return [...prev, { ...product, qty: 1 }];
     });
   };
 
-  const removeFromCart = (id) => {
-    setCart(prev => prev.filter(item => item._id !== id));
+  // --- Remove Item ---
+  const removeFromCart = (productId) => {
+    setCartItems((prevItems) => prevItems.filter((item) => item._id !== productId));
   };
 
+  // --- Update Quantity ---
+  const updateQuantity = (productId, amount) => {
+    setCartItems((prevItems) => 
+      prevItems.map((item) => {
+        if (item._id === productId) {
+          const newQty = item.quantity + amount;
+          return newQty > 0 ? { ...item, quantity: newQty } : item;
+        }
+        return item;
+      })
+    );
+  };
+
+  // --- Clear Cart ---
+  const clearCart = () => {
+    setCartItems([]);
+  };
+
+  // --- Calculate Totals ---
+  const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  
+  const cartTotal = cartItems.reduce(
+    (acc, item) => acc + item.price * item.quantity, 
+    0
+  );
+
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart }}>
+    <CartContext.Provider 
+      value={{ 
+        cartItems, 
+        addToCart, 
+        removeFromCart, 
+        updateQuantity, 
+        clearCart,
+        cartCount,
+        cartTotal
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
